@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Meditation and the brain</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0c0e13;
+      --ink: #f2efe8;
+      --muted: #a39c90;
+      --line: #2c313c;
+      --panel: #161a22;
+      --down: #8ec4e0;
+      --path: #e0b36a;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 "Segoe UI", sans-serif; }
+    header, main, footer { width: min(1180px, calc(100% - 28px)); margin: 0 auto; }
+    header { padding: 22px 0 8px; }
+    h1 { font-size: 28px; line-height: 1.15; margin: 0 0 6px; font-weight: 680; }
+    header p, footer { margin: 0; color: var(--muted); max-width: 74ch; }
+    a { color: var(--down); }
+    .banner { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--down); border-radius: 12px; padding: 12px 14px; margin: 14px 0; }
+    .layout { display: grid; grid-template-columns: 300px 1fr 320px; gap: 14px; align-items: start; }
+    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+    h2 { margin: 2px 0 8px; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+    .practice { width: 100%; text-align: left; background: transparent; border: 1px solid transparent; border-radius: 10px; padding: 8px; cursor: pointer; font: inherit; color: inherit; margin: 0 0 4px; }
+    .practice:hover { background: #222733; }
+    .practice[aria-pressed="true"] { border-color: var(--path); background: #241f18; }
+    .practice b { display: block; font-weight: 650; }
+    .practice span { color: var(--muted); font-size: 13px; }
+    label.slider { display: block; margin: 12px 0 0; color: var(--muted); font-size: 13px; }
+    label.slider strong { color: var(--ink); font-weight: 650; }
+    input[type="range"] { width: 100%; margin-top: 6px; accent-color: #e0b36a; }
+    canvas { width: 100%; height: auto; display: block; border-radius: 10px; background: #10141c; }
+    .lead { margin: 0 0 8px; }
+    .key { display: flex; gap: 10px; font-size: 12px; color: var(--muted); margin: 8px 0 0; }
+    .swatch { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 4px; }
+    footer { padding: 16px 0 28px; font-size: 13px; }
+    @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Meditation and the brain</h1>
+    <p>Set a practice, how long this sitting is, and how many years you have practiced. The brain and the neuron circuit follow the published studies. They are not a scan of you, and they are not a film of neurons firing.</p>
+  </header>
+  <main>
+    <div class="banner">
+      <strong>MRI does not count neurons.</strong>
+      It measures blood oxygen or the shape of the cortex. The studies below are small. A sitting can quiet the mind-wandering network. Years of practice are associated with a thicker cortex in a few regions. Neither result means a disease is cured, and neither result is a picture of your own cells.
+    </div>
+    <div class="layout">
+      <section class="panel">
+        <h2>Customize</h2>
+        <div id="practices"></div>
+        <label class="slider">This sitting <strong id="min-read">20 min</strong>
+          <input id="minutes" type="range" min="0" max="40" value="20" />
+        </label>
+        <label class="slider">Practice so far <strong id="year-read">1 year</strong>
+          <input id="years" type="range" min="0" max="12" step="0.5" value="1" />
+        </label>
+        <div class="key">
+          <span><i class="swatch" style="background:#8ec4e0"></i>Quieter during the sitting</span>
+          <span><i class="swatch" style="background:#e0b36a"></i>Thicker in the studies</span>
+        </div>
+      </section>
+      <section class="panel">
+        <h2>Brain from above</h2>
+        <canvas id="brain" width="680" height="640"></canvas>
+        <h2 style="margin-top:12px">Neuron circuit, a teaching drawing</h2>
+        <canvas id="neurons" width="680" height="280"></canvas>
+      </section>
+      <section class="panel" id="card"></section>
+    </div>
+  </main>
+  <footer>
+    A model of published group differences. Not a diagnosis, not a neuron count, and not a reason to skip medical care.
+  </footer>
+  <script>
+    const PRACTICES = [
+      { id: "breath", name: "Breath focus", line: "Attention on the breath. Concentration in the Brewer study." },
+      { id: "open", name: "Open awareness", line: "Notice whatever arises, without chasing it. Choiceless awareness." },
+      { id: "kind", name: "Loving-kindness", line: "A friendly wish, for yourself and then for others." },
+      { id: "mantra", name: "Mantra, including OM", line: "A repeated sound. The OM scan found quieter limbic areas, not a brighter cortex." }
+    ];
+    const STUDIES = {
+      brewer: { short: "Brewer 2011", url: "https://www.pnas.org/doi/10.1073/pnas.1112029108", detail: "12 experienced meditators and 12 matched controls. During meditation the posterior cingulate was less active. Mind-wandering scores were lower. The authors called the sample moderately small." },
+      lazar: { short: "Lazar 2005", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC1361002/", detail: "20 Insight meditators, average 9.1 years, versus 15 controls. Right prefrontal cortex and right anterior insula were thicker. The whole cortex was not thicker. This was a cross-section, not proof that practice caused the difference." },
+      holzel: { short: "Hölzel 2011", url: "https://pubmed.ncbi.nlm.nih.gov/21071182/", detail: "16 people before and after 8 weeks of MBSR, versus 17 wait-list controls. Gray-matter concentration rose in the left hippocampus, posterior cingulate, temporo-parietal junction, and cerebellum." },
+      kalyani: { short: "Kalyani 2011", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3099099/", detail: "12 people. Audible OM versus rest produced no significant activation. Limbic and midline regions were quieter. The hiss “ssss” did not do that." }
+    };
+
+    const RIGHT = [
+      [0.075, 0.98], [0.22, 1.05], [0.42, 0.98], [0.60, 0.82],
+      [0.76, 0.60], [0.88, 0.34], [0.94, 0.08], [0.92, -0.16],
+      [0.82, -0.38], [0.66, -0.58], [0.46, -0.74], [0.28, -0.86],
+      [0.12, -0.92], [0.055, -0.84], [0.04, -0.52], [0.032, -0.16],
+      [0.03, 0.2], [0.038, 0.52], [0.05, 0.78], [0.075, 0.98]
+    ];
+    const LEFT = RIGHT.map((p) => [-p[0], p[1]]);
+
+    let practice = "breath";
+    let minutes = 20;
+    let years = 1;
+
+    function readControls() {
+      minutes = Number(document.getElementById("minutes").value);
+      years = Number(document.getElementById("years").value);
+      document.getElementById("min-read").textContent = minutes + " min";
+      document.getElementById("year-read").textContent = years < 1 ? Math.round(years * 52) + " weeks" : years + (years === 1 ? " year" : " years");
+    }
+
+    function session() { return Math.min(1, minutes / 20); }
+    function experienced() { return Math.min(1, years / 9); }
+    function afterEightWeeks() { return Math.min(1, Math.max(0, years * 52 - 4) / 8); }
+
+    function marks() {
+      const sit = session();
+      const exp = experienced();
+      const wk = afterEightWeeks();
+      const quiet = sit * (0.45 + 0.55 * exp);
+      if (practice === "mantra") {
+        return {
+          mpfc: { quiet: sit * 0.85, thick: 0 },
+          pcc: { quiet: sit * 0.55, thick: 0 },
+          pfc: { quiet: 0, thick: exp },
+          insula: { quiet: sit * 0.75, thick: 0 },
+          hip: { quiet: sit * 0.7, thick: 0 },
+          tpj: { quiet: 0, thick: 0 },
+          amy: { quiet: sit * 0.8, thick: 0 }
+        };
+      }
+      return {
+        mpfc: { quiet: quiet * 0.7, thick: 0 },
+        pcc: { quiet: quiet, thick: wk },
+        pfc: { quiet: 0, thick: Math.max(wk * 0.25, exp) },
+        insula: { quiet: 0, thick: exp },
+        hip: { quiet: 0, thick: wk },
+        tpj: { quiet: practice === "kind" ? sit * 0.35 : 0, thick: wk * 0.85 },
+        amy: { quiet: practice === "kind" ? sit * 0.8 : 0, thick: 0 }
+      };
+    }
+
+    function renderPractices() {
+      document.getElementById("practices").innerHTML = PRACTICES.map((item) =>
+        "<button class='practice' type='button' data-id='" + item.id + "' aria-pressed='" + (item.id === practice) + "'><b>" + item.name + "</b><span>" + item.line + "</span></button>"
+      ).join("");
+      document.querySelectorAll(".practice").forEach((button) => {
+        button.addEventListener("click", () => {
+          practice = button.dataset.id;
+          renderPractices();
+          paintAll();
+        });
+      });
+    }
+
+    function renderCard() {
+      const item = PRACTICES.find((row) => row.id === practice);
+      const m = marks();
+      const bits = [];
+      if (practice === "mantra") {
+        if (minutes > 0) bits.push("Kalyani 2011, 12 people: audible OM versus rest showed no significant activation. Limbic and midline regions were quieter. A hiss, “ssss,” did not do that.");
+        if (years >= 1) bits.push("Gold marks are not an OM finding. They appear because the years slider is using Lazar 2005, a study of Insight meditation, not of mantra.");
+      } else if (minutes > 0) {
+        bits.push("This sitting quiets the mind-wandering network. In Brewer 2011 that showed up as less posterior cingulate activity, and people reported less mind-wandering.");
+      }
+      if (years >= 0.15 && practice !== "mantra") bits.push("After about 8 weeks, Hölzel 2011 found more gray matter in the hippocampus, posterior cingulate, and temporo-parietal junction. The trial had 16 meditators.");
+      if (years >= 1 && practice !== "mantra") bits.push("Lazar 2005 found a thicker right prefrontal cortex and right anterior insula in people with years of Insight practice. The whole cortex was not thicker.");
+      if (practice === "kind" && minutes > 0) bits.push("During loving-kindness, Brewer also saw less activity around the amygdala in experienced meditators. That was 12 people per group.");
+      if (minutes === 0 && years === 0) bits.push("Nothing is added yet. Move a slider or choose a practice.");
+      const links = ["brewer", "lazar", "holzel", "kalyani"].map((key) =>
+        "<p class='lead'><a href='" + STUDIES[key].url + "'>" + STUDIES[key].short + "</a> " + STUDIES[key].detail + "</p>"
+      ).join("");
+      document.getElementById("card").innerHTML =
+        "<h2>What this setting uses</h2>" +
+        "<p class='lead'><b>" + item.name + "</b> · " + document.getElementById("min-read").textContent + " · " + document.getElementById("year-read").textContent + "</p>" +
+        bits.map((line) => "<p class='lead'>" + line + "</p>").join("") +
+        "<p class='lead'>On the neuron drawing, the wandering cell fires less as the sitting gets longer. The attention cell fires more evenly. Extra branches appear only as the years increase. That is a drawing of the idea, not a count of your synapses. Quiet strength now " + Math.round(m.pcc.quiet * 100) + "%. Thickness strength " + Math.round(m.pfc.thick * 100) + "%.</p>" +
+        links;
+    }
+
+    function trace(ctx, pts, map) {
+      const first = map(pts[0][0], pts[0][1]);
+      ctx.moveTo(first[0], first[1]);
+      for (let i = 1; i < pts.length - 1; i += 1) {
+        const c = map(pts[i][0], pts[i][1]);
+        const n = map(pts[i + 1][0], pts[i + 1][1]);
+        ctx.quadraticCurveTo(c[0], c[1], (c[0] + n[0]) / 2, (c[1] + n[1]) / 2);
+      }
+      ctx.closePath();
+    }
+
+    function paintBrain() {
+      const canvas = document.getElementById("brain");
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = "#10141c";
+      ctx.fillRect(0, 0, w, h);
+      const scale = Math.min(w, h) * 0.30;
+      const map = (x, y) => [w * 0.42 + x * scale, h * 0.46 - y * scale];
+      [RIGHT, LEFT].forEach((poly) => {
+        ctx.beginPath();
+        trace(ctx, poly, map);
+        ctx.fillStyle = "#141a24";
+        ctx.fill();
+        ctx.strokeStyle = "rgba(226,220,210,0.85)";
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      });
+      const m = marks();
+      const sites = [
+        ["mPFC", 0.12, 0.62, m.mpfc],
+        ["PFC", 0.46, 0.48, m.pfc],
+        ["Insula", 0.62, 0.08, m.insula],
+        ["Hippocampus", 0.34, -0.28, m.hip],
+        ["PCC", 0.1, -0.42, m.pcc],
+        ["TPJ", 0.58, -0.5, m.tpj],
+        ["Amygdala", 0.28, -0.08, m.amy]
+      ];
+      sites.forEach((site) => {
+        [-1, 1].forEach((side) => {
+          if (site[0] === "Amygdala" && side < 0 && practice !== "mantra") return;
+          const p = map(site[1] * side, site[2]);
+          const quiet = site[3].quiet;
+          const thick = site[3].thick;
+          if (thick >= 0.08) {
+            ctx.beginPath();
+            ctx.arc(p[0], p[1], 10 + thick * 12, 0, Math.PI * 2);
+            ctx.fillStyle = "rgba(224,179,106," + (0.28 + thick * 0.6) + ")";
+            ctx.fill();
+          }
+          if (quiet >= 0.08) {
+            ctx.beginPath();
+            ctx.arc(p[0], p[1], 7 + quiet * 8, 0, Math.PI * 2);
+            ctx.fillStyle = "rgba(142,196,224," + (0.45 + quiet * 0.5) + ")";
+            ctx.fill();
+          }
+        });
+      });
+      ctx.font = "13px Segoe UI, sans-serif";
+      ctx.fillStyle = "#d9d3c7";
+      ctx.textAlign = "left";
+      sites.forEach((site) => {
+        const amount = Math.max(site[3].quiet, site[3].thick);
+        if (amount < 0.2) return;
+        const dot = map(site[1], site[2]);
+        const place = map(1.15, site[2]);
+        ctx.strokeStyle = "rgba(217,211,199,0.35)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(dot[0] + 12, dot[1]);
+        ctx.lineTo(place[0] - 8, place[1]);
+        ctx.stroke();
+        ctx.fillText(site[0], place[0], place[1] + 4);
+      });
+      ctx.fillStyle = "#a39c90";
+      ctx.textAlign = "center";
+      ctx.fillText("LEFT", map(-0.55, -1.05)[0], map(-0.55, -1.05)[1]);
+      ctx.fillText("RIGHT", map(0.55, -1.05)[0], map(0.55, -1.05)[1]);
+      ctx.fillText("nose", map(0, 1.18)[0], map(0, 1.18)[1]);
+    }
+
+    function drawNeuron(ctx, x, y, branches, firing, color, label) {
+      ctx.lineWidth = 1.5;
+      ctx.lineCap = "round";
+      for (let i = 0; i < branches; i += 1) {
+        const ang = -Math.PI / 2 + (i - (branches - 1) / 2) * 0.32;
+        const tipX = x + Math.cos(ang) * 34;
+        const tipY = y + Math.sin(ang) * 46;
+        ctx.strokeStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(x, y - 8);
+        ctx.quadraticCurveTo(x + Math.cos(ang) * 16, y + Math.sin(ang) * 18, tipX, tipY);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(tipX, tipY);
+        ctx.lineTo(tipX + Math.cos(ang - 0.6) * 14, tipY + Math.sin(ang - 0.6) * 14);
+        ctx.moveTo(tipX, tipY);
+        ctx.lineTo(tipX + Math.cos(ang + 0.6) * 14, tipY + Math.sin(ang + 0.6) * 14);
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.ellipse(x, y, 20, 15, 0, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(x - 2, y, 5, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(12,14,19,0.55)";
+      ctx.fill();
+      ctx.strokeStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(x + 18, y);
+      ctx.lineTo(x + 86, y);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(x + 92, y, firing ? 7 : 4.5, 0, Math.PI * 2);
+      ctx.fillStyle = firing ? "#f2efe8" : color;
+      ctx.fill();
+      ctx.fillStyle = "#d9d3c7";
+      ctx.font = "12px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(label, x + 20, y + 78);
+    }
+
+    function paintNeurons(now) {
+      const canvas = document.getElementById("neurons");
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = "#10141c";
+      ctx.fillRect(0, 0, w, h);
+      const sit = session();
+      const exp = Math.max(afterEightWeeks(), experienced());
+      const branches = 3 + Math.round(exp * 4);
+      const t = now / 1000;
+      const wanderFire = minutes === 0 ? (Math.sin(t * 7) > 0.2) : (Math.sin(t * (6 - sit * 4)) > 0.82);
+      const attendFire = minutes === 0 ? (Math.sin(t * 2.2) > 0.55) : (Math.sin(t * (2 + sit * 3)) > 0.15);
+      const bodyFire = practice === "breath" && minutes > 0 && Math.sin(t * 1.4) > 0;
+      drawNeuron(ctx, 90, 90, 3, wanderFire, "rgba(142,196,224,0.9)", "Wandering");
+      drawNeuron(ctx, 300, 90, branches, attendFire, "rgba(224,179,106,0.95)", "Attention");
+      drawNeuron(ctx, 510, 90, 2 + Math.round(experienced() * 3), bodyFire, "rgba(226,220,210,0.85)", practice === "mantra" ? "Sound" : "Breath / body");
+      ctx.strokeStyle = "rgba(224,179,106," + (0.2 + exp * 0.7) + ")";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(378, 90);
+      ctx.lineTo(432, 90);
+      ctx.stroke();
+      ctx.fillStyle = "#a39c90";
+      ctx.textAlign = "left";
+      ctx.font = "13px Segoe UI, sans-serif";
+      const line = minutes === 0
+        ? "No sitting yet. The wandering cell fires in bursts."
+        : "During the sitting the wandering cell settles. Attention fires in a steadier rhythm.";
+      ctx.fillText(line, 24, 250);
+      requestAnimationFrame(paintNeurons);
+    }
+
+    function paintAll() {
+      paintBrain();
+      renderCard();
+    }
+
+    document.getElementById("minutes").addEventListener("input", () => { readControls(); paintAll(); });
+    document.getElementById("years").addEventListener("input", () => { readControls(); paintAll(); });
+    renderPractices();
+    readControls();
+    paintAll();
+    requestAnimationFrame(paintNeurons);
+  </script>
+</body>
+</html>
