@@ -187,57 +187,116 @@
       const regions = [];
       const indices = [];
 
-      function addSphere(cx, cy, cz, rx, ry, rz, stacks, slices, displace, regionOf) {
+      function addGrid(nu, nv, pointAt) {
         const base = positions.length / 3;
-        for (let i = 0; i <= stacks; i += 1) {
-          const theta = (i / stacks) * Math.PI;
-          for (let j = 0; j <= slices; j += 1) {
-            const phi = (j / slices) * Math.PI * 2;
-            const ux = Math.sin(theta) * Math.cos(phi);
-            const uy = Math.cos(theta);
-            const uz = Math.sin(theta) * Math.sin(phi);
-            const shaped = displace(ux, uy, uz, theta, phi);
-            positions.push(cx + shaped[0] * rx, cy + shaped[1] * ry, cz + shaped[2] * rz);
-            const len = Math.hypot(shaped[0], shaped[1], shaped[2]) || 1;
-            normals.push(shaped[0] / len, shaped[1] / len, shaped[2] / len);
-            regions.push(regionOf(ux, uy, uz));
+        for (let i = 0; i <= nu; i += 1) {
+          for (let j = 0; j <= nv; j += 1) {
+            const point = pointAt(i / nu, j / nv);
+            positions.push(point[0], point[1], point[2]);
+            normals.push(point[0], point[1], point[2]);
+            regions.push(point[3] || 0);
           }
         }
-        const row = slices + 1;
-        for (let i = 0; i < stacks; i += 1) {
-          for (let j = 0; j < slices; j += 1) {
+        const row = nv + 1;
+        for (let i = 0; i < nu; i += 1) {
+          for (let j = 0; j < nv; j += 1) {
             const a = base + i * row + j;
             const b = a + row;
-            indices.push(a, b, a + 1, b, b + 1, a + 1);
+            indices.push(a, a + 1, b, a + 1, b + 1, b);
           }
         }
       }
 
-      addSphere(0, 0.05, 0.05, 1, 0.86, 1.05, 36, 48, (x, y, z, theta, phi) => {
-        const fissure = Math.exp(-x * x * 30);
-        let X = x * (1.05 + 0.18 * Math.abs(x));
-        let Y = y - 0.2 * fissure;
-        let Z = z;
-        const temporal = Math.max(0, -y) * Math.max(0, z + 0.25);
-        Y -= 0.7 * temporal;
-        Z += 0.2 * temporal;
-        X *= 1 + 0.25 * temporal;
-        const fold = (0.045 * Math.sin(theta * 8) * Math.sin(phi * 6) + 0.028 * Math.sin(phi * 11 + theta * 3)) * (1 - 0.75 * fissure);
-        const scale = 1 + fold;
-        return [X * scale, Y * scale, Z * scale];
-      }, (x, y, z) => (z > 0.22 && y > -0.45 ? 1 : z < -0.18 ? 2 : 0));
+      addGrid(56, 72, (u, v) => {
+        const theta = u * Math.PI;
+        const phi = v * Math.PI * 2;
+        const x0 = Math.sin(theta) * Math.cos(phi);
+        const y0 = Math.cos(theta);
+        const z0 = Math.sin(theta) * Math.sin(phi);
+        const side = x0 < 0 ? -1 : 1;
+        const ax = Math.abs(x0);
+        const fissure = Math.exp(-ax * ax * 36) * Math.max(0, y0 + 0.15);
+        let x = side * (0.1 + ax * 0.82);
+        let y = y0 * 0.78 - fissure * 0.42;
+        let z = z0 * 1.05;
+        const temporal = Math.max(0, -y0 - 0.05) * Math.max(0, 0.85 - Math.abs(z0 - 0.05));
+        y -= 0.9 * temporal;
+        x = side * (Math.abs(x) + 0.2 * temporal);
+        z += 0.08 * temporal;
+        if (z0 > 0.4) y -= 0.12 * (z0 - 0.4);
+        const s = 0.9;
+        let region = 0;
+        if (z0 > 0.4 && y0 > -0.25) region = 1;
+        else if (z0 < -0.5) region = 2;
+        return [x * s, y * s + 0.08, z * s, region];
+      });
 
-      addSphere(0, -0.62, -0.78, 0.62, 0.36, 0.5, 18, 28, (x, y, z) => {
-        const ridge = 0.1 * Math.sin((y + 1) * 16);
-        return [x, y * (1 + ridge), z];
-      }, () => 0);
+      addGrid(24, 36, (u, v) => {
+        const theta = u * Math.PI;
+        const phi = v * Math.PI * 2;
+        const y0 = Math.cos(theta);
+        const groove = 1 + 0.05 * Math.sin(y0 * 9);
+        return [
+          Math.sin(theta) * Math.cos(phi) * 0.62 * groove,
+          y0 * 0.34 * groove - 0.5,
+          Math.sin(theta) * Math.sin(phi) * 0.42 * groove - 0.7,
+          0
+        ];
+      });
 
-      addSphere(0, -0.95, -0.12, 0.16, 0.42, 0.16, 10, 16, (x, y, z) => {
-        const taper = 0.55 + 0.45 * (y * 0.5 + 0.5);
-        return [x * taper, y, z * taper];
-      }, () => 0);
+      addGrid(16, 20, (u, v) => {
+        const theta = u * Math.PI;
+        const phi = v * Math.PI * 2;
+        const y0 = Math.cos(theta);
+        const rad = 0.12 + 0.06 * Math.max(0, y0);
+        return [
+          Math.sin(theta) * Math.cos(phi) * rad,
+          y0 * 0.38 - 0.62,
+          Math.sin(theta) * Math.sin(phi) * rad - 0.12,
+          0
+        ];
+      });
 
-      const vertexSource = "attribute vec3 aPos;attribute vec3 aNormal;attribute vec3 aColor;uniform mat4 uMvp;uniform mat4 uModel;varying vec3 vColor;varying vec3 vNormal;void main(){vColor=aColor;vNormal=mat3(uModel)*aNormal;gl_Position=uMvp*vec4(aPos,1.0);}";
+      const faceNormals = new Array(positions.length).fill(0);
+      for (let i = 0; i < indices.length; i += 3) {
+        const ia = indices[i] * 3;
+        const ib = indices[i + 1] * 3;
+        const ic = indices[i + 2] * 3;
+        const ax = positions[ib] - positions[ia];
+        const ay = positions[ib + 1] - positions[ia + 1];
+        const az = positions[ib + 2] - positions[ia + 2];
+        const bx = positions[ic] - positions[ia];
+        const by = positions[ic + 1] - positions[ia + 1];
+        const bz = positions[ic + 2] - positions[ia + 2];
+        const nx = ay * bz - az * by;
+        const ny = az * bx - ax * bz;
+        const nz = ax * by - ay * bx;
+        faceNormals[ia] += nx;
+        faceNormals[ia + 1] += ny;
+        faceNormals[ia + 2] += nz;
+        faceNormals[ib] += nx;
+        faceNormals[ib + 1] += ny;
+        faceNormals[ib + 2] += nz;
+        faceNormals[ic] += nx;
+        faceNormals[ic + 1] += ny;
+        faceNormals[ic + 2] += nz;
+      }
+      for (let v = 0; v < normals.length; v += 3) {
+        let nx = faceNormals[v];
+        let ny = faceNormals[v + 1];
+        let nz = faceNormals[v + 2];
+        if (nx * positions[v] + ny * positions[v + 1] + nz * positions[v + 2] < 0) {
+          nx = -nx;
+          ny = -ny;
+          nz = -nz;
+        }
+        const len = Math.hypot(nx, ny, nz) || 1;
+        normals[v] = nx / len;
+        normals[v + 1] = ny / len;
+        normals[v + 2] = nz / len;
+      }
+
+      const vertexSource = "attribute vec3 aPos;attribute vec3 aNormal;attribute vec3 aColor;uniform mat4 uMvp;uniform mat4 uModel;varying vec3 vColor;varying vec3 vNormal;void main(){vColor=aColor;vec3 n=aNormal;vNormal=vec3(uModel[0].x*n.x+uModel[1].x*n.y+uModel[2].x*n.z,uModel[0].y*n.x+uModel[1].y*n.y+uModel[2].y*n.z,uModel[0].z*n.x+uModel[1].z*n.y+uModel[2].z*n.z);gl_Position=uMvp*vec4(aPos,1.0);}";
       const fragmentSource = "precision mediump float;varying vec3 vColor;varying vec3 vNormal;void main(){vec3 n=normalize(vNormal);vec3 light=normalize(vec3(0.35,0.85,0.45));float lambert=max(dot(n,light),0.0);float fill=max(dot(n,normalize(vec3(-0.5,0.1,0.4))),0.0);float shade=0.22+0.78*lambert+0.16*fill;vec3 color=vColor*shade;gl_FragColor=vec4(color,1.0);}";
       function shader(type, source) {
         const item = gl.createShader(type);
@@ -272,10 +331,10 @@
       buffer(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(indices));
       gl.enable(gl.DEPTH_TEST);
       gl.enable(gl.CULL_FACE);
-      gl.frontFace(gl.CW);
+      gl.frontFace(gl.CCW);
       const mvpLoc = gl.getUniformLocation(program, "uMvp");
       const modelLoc = gl.getUniformLocation(program, "uModel");
-      const state = { yaw: 0.7, pitch: 0.25, spin: true, indexCount: indices.length };
+      const state = { yaw: -0.95, pitch: -0.32, spin: false, indexCount: indices.length };
       function recolor() {
         const mine = stats(group, block);
         const ctrl = stats("CTR", block);
@@ -324,7 +383,7 @@
         projection[11] = -1;
         projection[14] = (2 * far * near) / (near - far);
         const view = identity();
-        view[14] = -3.15;
+        view[14] = -2.55;
         const model = multiply(rotationY(state.yaw), rotationX(state.pitch));
         const mvp = multiply(projection, multiply(view, model));
         gl.viewport(0, 0, canvas.width, canvas.height);
