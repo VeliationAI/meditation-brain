@@ -20,23 +20,20 @@
     header, main, footer { width: min(1180px, calc(100% - 28px)); margin: 0 auto; }
     header { padding: 22px 0 8px; }
     h1 { font-size: 28px; line-height: 1.15; margin: 0 0 6px; font-weight: 680; }
-    header p, footer { margin: 0; color: var(--muted); max-width: 74ch; }
+    header p, footer { margin: 0; color: var(--muted); max-width: 78ch; }
     a { color: var(--down); }
-    .banner { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--down); border-radius: 12px; padding: 12px 14px; margin: 14px 0; }
+    .banner { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--path); border-radius: 12px; padding: 12px 14px; margin: 14px 0; }
     .layout { display: grid; grid-template-columns: 300px 1fr 320px; gap: 14px; align-items: start; }
     .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
     h2 { margin: 2px 0 8px; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
-    .practice { width: 100%; text-align: left; background: transparent; border: 1px solid transparent; border-radius: 10px; padding: 8px; cursor: pointer; font: inherit; color: inherit; margin: 0 0 4px; }
-    .practice:hover { background: #222733; }
-    .practice[aria-pressed="true"] { border-color: var(--path); background: #241f18; }
-    .practice b { display: block; font-weight: 650; }
-    .practice span { color: var(--muted); font-size: 13px; }
-    label.slider { display: block; margin: 12px 0 0; color: var(--muted); font-size: 13px; }
-    label.slider strong { color: var(--ink); font-weight: 650; }
-    input[type="range"] { width: 100%; margin-top: 6px; accent-color: #e0b36a; }
+    .choice { width: 100%; text-align: left; background: transparent; border: 1px solid transparent; border-radius: 10px; padding: 8px; cursor: pointer; font: inherit; color: inherit; margin: 0 0 4px; }
+    .choice:hover { background: #222733; }
+    .choice[aria-pressed="true"] { border-color: var(--path); background: #241f18; }
+    .choice b { display: block; font-weight: 650; }
+    .choice span { color: var(--muted); font-size: 13px; }
     canvas { width: 100%; height: auto; display: block; border-radius: 10px; background: #10141c; }
     .lead { margin: 0 0 8px; }
-    .key { display: flex; gap: 10px; font-size: 12px; color: var(--muted); margin: 8px 0 0; }
+    .key { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin: 8px 0 0; }
     .swatch { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 4px; }
     footer { padding: 16px 0 28px; font-size: 13px; }
     @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } }
@@ -45,155 +42,101 @@
 <body>
   <header>
     <h1>Meditation and the brain</h1>
-    <p>Set a practice, how long this sitting is, and how many years you have practiced. The brain and the neuron circuit follow the published studies. They are not a scan of you, and they are not a film of neurons firing.</p>
+    <p>Choose a tradition and a block from an open EEG study. The head, the rhythm, and the dots are the released 60–110 Hz numbers for those 16 people.</p>
   </header>
   <main>
     <div class="banner">
-      <strong>MRI does not count neurons.</strong>
-      It measures blood oxygen or the shape of the cortex. The studies below are small. A sitting can quiet the mind-wandering network. Years of practice are associated with a thicker cortex in a few regions. Neither result means a disease is cured, and neither result is a picture of your own cells.
+      <strong>This is scalp electricity, summed across many neurons.</strong>
+      The table is the open file released with Braboszcz and colleagues, PLOS ONE 2017. Recordings are OpenNeuro ds003969 (CC0). The numbers on this page are Zenodo 57911 (CC BY 4.0). The authors’ check found that muscle and eye components did not account for the group difference. The ranges overlap, so a higher median is a group pattern, not a mark on one person.
     </div>
     <div class="layout">
       <section class="panel">
-        <h2>Customize</h2>
-        <div id="practices"></div>
-        <label class="slider">This sitting <strong id="min-read">20 min</strong>
-          <input id="minutes" type="range" min="0" max="40" value="20" />
-        </label>
-        <label class="slider">Practice so far <strong id="year-read">1 year</strong>
-          <input id="years" type="range" min="0" max="12" step="0.5" value="1" />
-        </label>
+        <h2>Tradition</h2>
+        <div id="groups"></div>
+        <h2 style="margin-top:14px">Block in the recording</h2>
+        <div id="blocks"></div>
         <div class="key">
-          <span><i class="swatch" style="background:#8ec4e0"></i>Quieter during the sitting</span>
-          <span><i class="swatch" style="background:#e0b36a"></i>Thicker in the studies</span>
+          <span><i class="swatch" style="background:#e0b36a"></i>Higher 60–110 Hz than control</span>
+          <span><i class="swatch" style="background:#8ec4e0"></i>Control median</span>
         </div>
       </section>
       <section class="panel">
-        <h2>Brain from above</h2>
-        <canvas id="brain" width="680" height="640"></canvas>
-        <h2 style="margin-top:12px">Neuron circuit, a teaching drawing</h2>
-        <canvas id="neurons" width="680" height="280"></canvas>
+        <h2>Head from above</h2>
+        <canvas id="brain" width="680" height="560"></canvas>
+        <h2 style="margin-top:12px">The same people, one dot each</h2>
+        <canvas id="dots" width="680" height="220"></canvas>
+        <h2 style="margin-top:12px">Shared rhythm, scaled to that median</h2>
+        <canvas id="rhythm" width="680" height="180"></canvas>
       </section>
       <section class="panel" id="card"></section>
     </div>
   </main>
   <footer>
-    A model of published group differences. Not a diagnosis, not a neuron count, and not a reason to skip medical care.
+    Open group data from a published EEG study. A scalp rhythm is not a count of neurons, not a scan of you, and not a medical result.
   </footer>
   <script>
-    const PRACTICES = [
-      { id: "breath", name: "Breath focus", line: "Attention on the breath. Concentration in the Brewer study." },
-      { id: "open", name: "Open awareness", line: "Notice whatever arises, without chasing it. Choiceless awareness." },
-      { id: "kind", name: "Loving-kindness", line: "A friendly wish, for yourself and then for others." },
-      { id: "mantra", name: "Mantra, including OM", line: "A repeated sound. The OM scan found quieter limbic areas, not a brighter cortex." }
+    const DATA = {"gamma":[["CTR","MW",28.8,30.69],["CTR","MW",25.77,28.89],["CTR","MW",23.06,24.32],["CTR","MW",29.14,34.17],["CTR","MW",32.08,32.92],["CTR","MW",26.67,28.84],["CTR","MW",23.56,23.49],["CTR","MW",19.52,19.66],["CTR","MW",22.95,26.7],["CTR","MW",32.23,30.51],["CTR","MW",30.61,30.83],["CTR","MW",24.56,23.0],["CTR","MW",30.58,33.08],["CTR","MW",27.98,30.25],["CTR","MW",26.6,26.83],["CTR","MW",26.68,28.45],["CTR","MED",25.71,23.87],["CTR","MED",33.69,33.13],["CTR","MED",23.42,23.38],["CTR","MED",28.61,29.45],["CTR","MED",29.54,29.56],["CTR","MED",26.96,28.83],["CTR","MED",22.85,23.37],["CTR","MED",21.71,19.08],["CTR","MED",22.03,24.31],["CTR","MED",32.74,31.95],["CTR","MED",27.06,29.35],["CTR","MED",24.57,20.23],["CTR","MED",27.9,29.43],["CTR","MED",28.68,30.72],["CTR","MED",27.44,27.84],["CTR","MED",28.12,27.83],["HYT","MW",25.92,25.3],["HYT","MW",28.75,29.3],["HYT","MW",32.68,32.81],["HYT","MW",32.82,31.09],["HYT","MW",39.49,39.2],["HYT","MW",31.08,31.23],["HYT","MW",41.63,41.84],["HYT","MW",32.59,32.76],["HYT","MW",34.78,31.55],["HYT","MW",27.71,28.44],["HYT","MW",31.64,28.38],["HYT","MW",25.85,26.07],["HYT","MW",25.73,25.82],["HYT","MW",21.15,22.49],["HYT","MW",27.11,28.0],["HYT","MW",28.81,28.79],["HYT","MED",26.29,25.62],["HYT","MED",31.0,31.24],["HYT","MED",31.5,31.47],["HYT","MED",32.6,30.16],["HYT","MED",36.47,36.13],["HYT","MED",28.62,35.34],["HYT","MED",39.0,39.09],["HYT","MED",31.11,31.47],["HYT","MED",37.01,36.14],["HYT","MED",35.33,35.88],["HYT","MED",30.48,25.48],["HYT","MED",23.78,23.68],["HYT","MED",29.28,30.26],["HYT","MED",21.62,24.44],["HYT","MED",27.72,27.91],["HYT","MED",32.49,32.54],["ISY","MW",26.57,29.39],["ISY","MW",31.32,30.76],["ISY","MW",31.46,30.39],["ISY","MW",29.55,29.68],["ISY","MW",29.59,28.47],["ISY","MW",23.48,23.64],["ISY","MW",27.47,24.99],["ISY","MW",34.79,34.43],["ISY","MW",23.3,21.78],["ISY","MW",31.54,32.63],["ISY","MW",30.63,35.27],["ISY","MW",26.2,24.66],["ISY","MW",34.81,35.08],["ISY","MW",37.98,37.97],["ISY","MW",23.74,24.01],["ISY","MW",29.41,29.52],["ISY","MED",28.6,29.34],["ISY","MED",28.85,28.14],["ISY","MED",30.19,27.15],["ISY","MED",24.27,24.37],["ISY","MED",33.18,33.16],["ISY","MED",32.74,33.17],["ISY","MED",25.23,23.52],["ISY","MED",35.89,35.2],["ISY","MED",28.54,27.5],["ISY","MED",23.46,24.45],["ISY","MED",33.84,33.99],["ISY","MED",27.17,26.38],["ISY","MED",38.55,38.62],["ISY","MED",37.2,36.61],["ISY","MED",33.25,32.08],["ISY","MED",32.78,32.67],["VIP","MW",28.64,26.74],["VIP","MW",31.77,33.86],["VIP","MW",27.62,27.23],["VIP","MW",33.27,33.79],["VIP","MW",34.31,34.39],["VIP","MW",26.73,26.56],["VIP","MW",22.04,24.23],["VIP","MW",30.63,30.98],["VIP","MW",25.38,26.52],["VIP","MW",31.69,32.2],["VIP","MW",33.79,33.67],["VIP","MW",34.75,34.89],["VIP","MW",27.34,29.31],["VIP","MW",36.27,34.37],["VIP","MW",22.52,23.64],["VIP","MW",26.54,27.12],["VIP","MED",29.9,27.28],["VIP","MED",32.56,31.59],["VIP","MED",31.5,30.86],["VIP","MED",32.95,32.69],["VIP","MED",38.45,38.48],["VIP","MED",27.95,27.42],["VIP","MED",23.98,25.67],["VIP","MED",40.03,40.14],["VIP","MED",26.52,26.64],["VIP","MED",29.53,30.42],["VIP","MED",35.14,35.44],["VIP","MED",39.17,39.17],["VIP","MED",28.24,30.26],["VIP","MED",36.17,33.96],["VIP","MED",24.06,23.95],["VIP","MED",20.53,21.84],["CTR","BRE",31.53,30.69],["CTR","BRE",35.66,35.25],["CTR","BRE",25.27,22.66],["CTR","BRE",28.75,29.97],["CTR","BRE",31.53,31.55],["CTR","BRE",27.48,29.04],["CTR","BRE",24.59,24.89],["CTR","BRE",23.86,20.94],["CTR","BRE",22.76,25.05],["CTR","BRE",32.78,31.3],["CTR","BRE",24.66,26.68],["CTR","BRE",25.31,23.85],["CTR","BRE",33.89,34.12],["CTR","BRE",27.08,29.61],["CTR","BRE",24.67,25.87],["CTR","BRE",28.41,30.31],["HYT","BRE",25.42,24.01],["HYT","BRE",33.07,33.18],["HYT","BRE",30.98,30.87],["HYT","BRE",32.22,29.39],["HYT","BRE",39.42,39.08],["HYT","BRE",29.63,30.24],["HYT","BRE",42.45,42.91],["HYT","BRE",31.48,31.8],["HYT","BRE",35.82,34.47],["HYT","BRE",37.0,37.35],["HYT","BRE",33.21,31.8],["HYT","BRE",23.26,23.13],["HYT","BRE",33.4,33.4],["HYT","BRE",23.44,25.65],["HYT","BRE",28.95,28.85],["HYT","BRE",33.36,33.55],["ISY","BRE",32.88,32.21],["ISY","BRE",30.31,29.87],["ISY","BRE",33.0,30.51],["ISY","BRE",32.35,32.43],["ISY","BRE",32.97,32.4],["ISY","BRE",30.31,30.96],["ISY","BRE",25.67,25.66],["ISY","BRE",34.88,33.85],["ISY","BRE",31.0,30.31],["ISY","BRE",30.95,31.48],["ISY","BRE",34.46,34.64],["ISY","BRE",26.21,26.35],["ISY","BRE",39.57,39.68],["ISY","BRE",39.49,39.25],["ISY","BRE",32.66,31.9],["ISY","BRE",35.43,35.6],["VIP","BRE",30.51,27.7],["VIP","BRE",36.68,35.77],["VIP","BRE",33.83,33.0],["VIP","BRE",34.76,35.16],["VIP","BRE",38.48,38.55],["VIP","BRE",29.55,28.49],["VIP","BRE",23.22,24.14],["VIP","BRE",28.02,28.32],["VIP","BRE",30.08,30.53],["VIP","BRE",30.15,31.38],["VIP","BRE",36.86,36.74],["VIP","BRE",39.85,39.54],["VIP","BRE",29.27,30.34],["VIP","BRE",35.77,33.47],["VIP","BRE",23.08,23.67],["VIP","BRE",20.87,21.87]],"alpha":[["CTR","MW",49.81],["CTR","MW",50.94],["CTR","MW",44.19],["CTR","MW",41.36],["CTR","MW",48.69],["CTR","MW",47.52],["CTR","MW",40.24],["CTR","MW",41.67],["CTR","MW",42.73],["CTR","MW",42.11],["CTR","MW",48.58],["CTR","MW",40.72],["CTR","MW",48.94],["CTR","MW",45.85],["CTR","MW",45.13],["CTR","MW",45.79],["CTR","MED",43.77],["CTR","MED",51.47],["CTR","MED",44.09],["CTR","MED",41.36],["CTR","MED",47.02],["CTR","MED",46.35],["CTR","MED",39.81],["CTR","MED",39.15],["CTR","MED",42.16],["CTR","MED",42.77],["CTR","MED",48.09],["CTR","MED",40.15],["CTR","MED",49.17],["CTR","MED",44.54],["CTR","MED",50.66],["CTR","MED",45.9],["HYT","MW",43.62],["HYT","MW",42.81],["HYT","MW",39.22],["HYT","MW",39.34],["HYT","MW",42.17],["HYT","MW",50.64],["HYT","MW",51.19],["HYT","MW",47.43],["HYT","MW",45.66],["HYT","MW",41.69],["HYT","MW",43.57],["HYT","MW",42.78],["HYT","MW",44.76],["HYT","MW",48.28],["HYT","MW",47.81],["HYT","MW",38.71],["HYT","MED",41.86],["HYT","MED",38.28],["HYT","MED",39.59],["HYT","MED",39.88],["HYT","MED",42.16],["HYT","MED",51.71],["HYT","MED",49.77],["HYT","MED",45.37],["HYT","MED",46.1],["HYT","MED",41.89],["HYT","MED",41.68],["HYT","MED",42.35],["HYT","MED",45.2],["HYT","MED",47.62],["HYT","MED",49.28],["HYT","MED",38.72],["ISY","MW",44.73],["ISY","MW",43.75],["ISY","MW",42.58],["ISY","MW",51.33],["ISY","MW",49.39],["ISY","MW",41.0],["ISY","MW",43.0],["ISY","MW",43.25],["ISY","MW",44.93],["ISY","MW",50.85],["ISY","MW",52.0],["ISY","MW",40.58],["ISY","MW",39.24],["ISY","MW",45.93],["ISY","MW",44.81],["ISY","MW",38.54],["ISY","MED",44.6],["ISY","MED",41.28],["ISY","MED",44.94],["ISY","MED",47.31],["ISY","MED",52.05],["ISY","MED",42.11],["ISY","MED",42.58],["ISY","MED",41.64],["ISY","MED",48.77],["ISY","MED",45.32],["ISY","MED",52.01],["ISY","MED",40.89],["ISY","MED",38.89],["ISY","MED",45.39],["ISY","MED",43.74],["ISY","MED",38.51],["VIP","MW",44.48],["VIP","MW",46.03],["VIP","MW",49.39],["VIP","MW",51.3],["VIP","MW",50.65],["VIP","MW",40.39],["VIP","MW",45.68],["VIP","MW",48.46],["VIP","MW",50.44],["VIP","MW",54.3],["VIP","MW",52.8],["VIP","MW",46.51],["VIP","MW",50.53],["VIP","MW",42.0],["VIP","MW",50.0],["VIP","MW",44.76],["VIP","MED",47.62],["VIP","MED",48.42],["VIP","MED",49.5],["VIP","MED",51.36],["VIP","MED",50.5],["VIP","MED",40.67],["VIP","MED",46.38],["VIP","MED",48.56],["VIP","MED",50.99],["VIP","MED",54.45],["VIP","MED",52.93],["VIP","MED",47.03],["VIP","MED",48.76],["VIP","MED",41.38],["VIP","MED",49.47],["VIP","MED",44.32]],"experience":[["CTR",0.0,30.37],["CTR",0.0,33.91],["CTR",0.0,26.64],["CTR",0.0,33.08],["CTR",0.0,34.57],["CTR",0.0,30.47],["CTR",0.0,25.86],["CTR",0.0,24.34],["CTR",0.0,25.39],["CTR",0.0,35.78],["CTR",0.0,33.68],["CTR",0.0,27.46],["CTR",0.0,32.46],["CTR",0.0,31.0],["CTR",0.0,32.32],["CTR",0.0,31.02],["HYT",1149.0,29.61],["HYT",12010.0,32.58],["HYT",12775.0,34.82],["HYT",7436.0,35.32],["HYT",9236.0,41.78],["HYT",29923.0,33.14],["HYT",40140.0,43.22],["HYT",4855.0,34.48],["HYT",12508.0,38.73],["HYT",4562.5,35.39],["HYT",14782.5,33.94],["HYT",12410.0,28.47],["HYT",3342.5,30.66],["HYT",20353.5,24.34],["HYT",18320.0,30.18],["HYT",43800.0,33.79],["ISY",912.5,31.86],["ISY",1095.0,33.59],["ISY",1277.5,33.99],["ISY",912.5,30.51],["ISY",10466.5,34.64],["ISY",774.8,32.05],["ISY",1368.5,30.09],["ISY",2952.0,38.85],["ISY",2857.5,30.65],["ISY",1720.0,33.81],["ISY",4959.5,35.78],["ISY",1277.5,29.53],["ISY",5840.0,39.79],["ISY",576.2,40.82],["ISY",3662.5,35.44],["ISY",1360.0,34.47],["VIP",13680.0,32.83],["VIP",3090.0,34.88],["VIP",16460.0,32.52],["VIP",1893.8,35.62],["VIP",7360.0,39.44],["VIP",7600.0,30.31],["VIP",1095.0,26.31],["VIP",2680.0,40.31],["VIP",3885.0,28.68],["VIP",4185.0,33.44],["VIP",4130.0,37.3],["VIP",21760.0,40.89],["VIP",14600.0,30.71],["VIP",27610.0,38.82],["VIP",5450.0,26.39],["VIP",11750.0,32.82]]};
+    const GROUPS = [
+      { id: "CTR", name: "Control", line: "No meditation practice. The comparison group in the analyzed table." },
+      { id: "HYT", name: "Himalayan Yoga", line: "Mantra practice. Median lifetime estimate in the released file is 12,459 hours." },
+      { id: "VIP", name: "Vipassana", line: "Attention moves through the body, as taught by S. N. Goenka. Median estimate 6,405 hours." },
+      { id: "ISY", name: "Isha Shoonya", line: "Open awareness. Fewer hours than the other two meditator groups, median 1,364." }
     ];
-    const STUDIES = {
-      brewer: { short: "Brewer 2011", url: "https://www.pnas.org/doi/10.1073/pnas.1112029108", detail: "12 experienced meditators and 12 matched controls. During meditation the posterior cingulate was less active. Mind-wandering scores were lower. The authors called the sample moderately small." },
-      lazar: { short: "Lazar 2005", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC1361002/", detail: "20 Insight meditators, average 9.1 years, versus 15 controls. Right prefrontal cortex and right anterior insula were thicker. The whole cortex was not thicker. This was a cross-section, not proof that practice caused the difference." },
-      holzel: { short: "Hölzel 2011", url: "https://pubmed.ncbi.nlm.nih.gov/21071182/", detail: "16 people before and after 8 weeks of MBSR, versus 17 wait-list controls. Gray-matter concentration rose in the left hippocampus, posterior cingulate, temporo-parietal junction, and cerebellum." },
-      kalyani: { short: "Kalyani 2011", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3099099/", detail: "12 people. Audible OM versus rest produced no significant activation. Limbic and midline regions were quieter. The hiss “ssss” did not do that." }
-    };
-
-    const RIGHT = [
-      [0.075, 0.98], [0.22, 1.05], [0.42, 0.98], [0.60, 0.82],
-      [0.76, 0.60], [0.88, 0.34], [0.94, 0.08], [0.92, -0.16],
-      [0.82, -0.38], [0.66, -0.58], [0.46, -0.74], [0.28, -0.86],
-      [0.12, -0.92], [0.055, -0.84], [0.04, -0.52], [0.032, -0.16],
-      [0.03, 0.2], [0.038, 0.52], [0.05, 0.78], [0.075, 0.98]
+    const BLOCKS = [
+      { id: "MED", name: "Meditation", line: "The tradition’s own practice. Controls rested with eyes closed." },
+      { id: "MW", name: "Instructed thinking", line: "The same people, asked to think on purpose." },
+      { id: "BRE", name: "Breath focus", line: "The first part of the meditation block, attention on the breath, for every group." }
     ];
-    const LEFT = RIGHT.map((p) => [-p[0], p[1]]);
+    let group = "HYT";
+    let block = "MED";
 
-    let practice = "breath";
-    let minutes = 20;
-    let years = 1;
-
-    function readControls() {
-      minutes = Number(document.getElementById("minutes").value);
-      years = Number(document.getElementById("years").value);
-      document.getElementById("min-read").textContent = minutes + " min";
-      document.getElementById("year-read").textContent = years < 1 ? Math.round(years * 52) + " weeks" : years + (years === 1 ? " year" : " years");
+    function median(values) {
+      const sorted = values.slice().sort((a, b) => a - b);
+      const mid = Math.floor(sorted.length / 2);
+      return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
     }
-
-    function session() { return Math.min(1, minutes / 20); }
-    function experienced() { return Math.min(1, years / 9); }
-    function afterEightWeeks() { return Math.min(1, Math.max(0, years * 52 - 4) / 8); }
-
-    function marks() {
-      const sit = session();
-      const exp = experienced();
-      const wk = afterEightWeeks();
-      const quiet = sit * (0.45 + 0.55 * exp);
-      if (practice === "mantra") {
-        return {
-          mpfc: { quiet: sit * 0.85, thick: 0 },
-          pcc: { quiet: sit * 0.55, thick: 0 },
-          pfc: { quiet: 0, thick: exp },
-          insula: { quiet: sit * 0.75, thick: 0 },
-          hip: { quiet: sit * 0.7, thick: 0 },
-          tpj: { quiet: 0, thick: 0 },
-          amy: { quiet: sit * 0.8, thick: 0 }
-        };
-      }
+    function gammaRows(id, which) {
+      return DATA.gamma.filter((row) => row[0] === id && row[1] === which);
+    }
+    function stats(id, which) {
+      const rows = gammaRows(id, which);
       return {
-        mpfc: { quiet: quiet * 0.7, thick: 0 },
-        pcc: { quiet: quiet, thick: wk },
-        pfc: { quiet: 0, thick: Math.max(wk * 0.25, exp) },
-        insula: { quiet: 0, thick: exp },
-        hip: { quiet: 0, thick: wk },
-        tpj: { quiet: practice === "kind" ? sit * 0.35 : 0, thick: wk * 0.85 },
-        amy: { quiet: practice === "kind" ? sit * 0.8 : 0, thick: 0 }
+        n: rows.length,
+        post: median(rows.map((row) => row[2])),
+        front: median(rows.map((row) => row[3]))
       };
     }
+    function alphaMedian(id, which) {
+      const rows = DATA.alpha.filter((row) => row[0] === id && row[1] === which);
+      if (!rows.length) return null;
+      return median(rows.map((row) => row[2]));
+    }
+    function fmt(n) { return (Math.round(n * 10) / 10).toFixed(1); }
 
-    function renderPractices() {
-      document.getElementById("practices").innerHTML = PRACTICES.map((item) =>
-        "<button class='practice' type='button' data-id='" + item.id + "' aria-pressed='" + (item.id === practice) + "'><b>" + item.name + "</b><span>" + item.line + "</span></button>"
+    function renderChoices() {
+      document.getElementById("groups").innerHTML = GROUPS.map((item) =>
+        "<button class='choice' type='button' data-kind='group' data-id='" + item.id + "' aria-pressed='" + (item.id === group) + "'><b>" + item.name + "</b><span>" + item.line + "</span></button>"
       ).join("");
-      document.querySelectorAll(".practice").forEach((button) => {
+      document.getElementById("blocks").innerHTML = BLOCKS.map((item) =>
+        "<button class='choice' type='button' data-kind='block' data-id='" + item.id + "' aria-pressed='" + (item.id === block) + "'><b>" + item.name + "</b><span>" + item.line + "</span></button>"
+      ).join("");
+      document.querySelectorAll(".choice").forEach((button) => {
         button.addEventListener("click", () => {
-          practice = button.dataset.id;
-          renderPractices();
-          paintAll();
+          if (button.dataset.kind === "group") group = button.dataset.id;
+          else block = button.dataset.id;
+          renderChoices();
+          paint();
         });
       });
     }
 
-    function renderCard() {
-      const item = PRACTICES.find((row) => row.id === practice);
-      const m = marks();
-      const bits = [];
-      if (practice === "mantra") {
-        if (minutes > 0) bits.push("Kalyani 2011, 12 people: audible OM versus rest showed no significant activation. Limbic and midline regions were quieter. A hiss, “ssss,” did not do that.");
-        if (years >= 1) bits.push("Gold marks are not an OM finding. They appear because the years slider is using Lazar 2005, a study of Insight meditation, not of mantra.");
-      } else if (minutes > 0) {
-        bits.push("This sitting quiets the mind-wandering network. In Brewer 2011 that showed up as less posterior cingulate activity, and people reported less mind-wandering.");
-      }
-      if (years >= 0.15 && practice !== "mantra") bits.push("After about 8 weeks, Hölzel 2011 found more gray matter in the hippocampus, posterior cingulate, and temporo-parietal junction. The trial had 16 meditators.");
-      if (years >= 1 && practice !== "mantra") bits.push("Lazar 2005 found a thicker right prefrontal cortex and right anterior insula in people with years of Insight practice. The whole cortex was not thicker.");
-      if (practice === "kind" && minutes > 0) bits.push("During loving-kindness, Brewer also saw less activity around the amygdala in experienced meditators. That was 12 people per group.");
-      if (minutes === 0 && years === 0) bits.push("Nothing is added yet. Move a slider or choose a practice.");
-      const links = ["brewer", "lazar", "holzel", "kalyani"].map((key) =>
-        "<p class='lead'><a href='" + STUDIES[key].url + "'>" + STUDIES[key].short + "</a> " + STUDIES[key].detail + "</p>"
-      ).join("");
-      document.getElementById("card").innerHTML =
-        "<h2>What this setting uses</h2>" +
-        "<p class='lead'><b>" + item.name + "</b> · " + document.getElementById("min-read").textContent + " · " + document.getElementById("year-read").textContent + "</p>" +
-        bits.map((line) => "<p class='lead'>" + line + "</p>").join("") +
-        "<p class='lead'>On the neuron drawing, the wandering cell fires less as the sitting gets longer. The attention cell fires more evenly. Extra branches appear only as the years increase. That is a drawing of the idea, not a count of your synapses. Quiet strength now " + Math.round(m.pcc.quiet * 100) + "%. Thickness strength " + Math.round(m.pfc.thick * 100) + "%.</p>" +
-        links;
+    function fillFor(value, control) {
+      const delta = value - control;
+      const t = Math.max(0, Math.min(1, delta / 6));
+      return "rgba(224,179,106," + (0.12 + t * 0.88) + ")";
     }
 
-    function trace(ctx, pts, map) {
-      const first = map(pts[0][0], pts[0][1]);
-      ctx.moveTo(first[0], first[1]);
-      for (let i = 1; i < pts.length - 1; i += 1) {
-        const c = map(pts[i][0], pts[i][1]);
-        const n = map(pts[i + 1][0], pts[i + 1][1]);
-        ctx.quadraticCurveTo(c[0], c[1], (c[0] + n[0]) / 2, (c[1] + n[1]) / 2);
-      }
-      ctx.closePath();
-    }
-
-    function paintBrain() {
+    function paintHead() {
       const canvas = document.getElementById("brain");
       const ctx = canvas.getContext("2d");
       const w = canvas.width;
@@ -201,157 +144,160 @@
       ctx.clearRect(0, 0, w, h);
       ctx.fillStyle = "#10141c";
       ctx.fillRect(0, 0, w, h);
-      const scale = Math.min(w, h) * 0.30;
-      const map = (x, y) => [w * 0.42 + x * scale, h * 0.46 - y * scale];
-      [RIGHT, LEFT].forEach((poly) => {
-        ctx.beginPath();
-        trace(ctx, poly, map);
-        ctx.fillStyle = "#141a24";
-        ctx.fill();
-        ctx.strokeStyle = "rgba(226,220,210,0.85)";
-        ctx.lineWidth = 1.6;
-        ctx.stroke();
-      });
-      const m = marks();
-      const sites = [
-        ["mPFC", 0.12, 0.62, m.mpfc],
-        ["PFC", 0.46, 0.48, m.pfc],
-        ["Insula", 0.62, 0.08, m.insula],
-        ["Hippocampus", 0.34, -0.28, m.hip],
-        ["PCC", 0.1, -0.42, m.pcc],
-        ["TPJ", 0.58, -0.5, m.tpj],
-        ["Amygdala", 0.28, -0.08, m.amy]
-      ];
-      sites.forEach((site) => {
-        [-1, 1].forEach((side) => {
-          if (site[0] === "Amygdala" && side < 0 && practice !== "mantra") return;
-          const p = map(site[1] * side, site[2]);
-          const quiet = site[3].quiet;
-          const thick = site[3].thick;
-          if (thick >= 0.08) {
-            ctx.beginPath();
-            ctx.arc(p[0], p[1], 10 + thick * 12, 0, Math.PI * 2);
-            ctx.fillStyle = "rgba(224,179,106," + (0.28 + thick * 0.6) + ")";
-            ctx.fill();
-          }
-          if (quiet >= 0.08) {
-            ctx.beginPath();
-            ctx.arc(p[0], p[1], 7 + quiet * 8, 0, Math.PI * 2);
-            ctx.fillStyle = "rgba(142,196,224," + (0.45 + quiet * 0.5) + ")";
-            ctx.fill();
-          }
-        });
-      });
-      ctx.font = "13px Segoe UI, sans-serif";
-      ctx.fillStyle = "#d9d3c7";
-      ctx.textAlign = "left";
-      sites.forEach((site) => {
-        const amount = Math.max(site[3].quiet, site[3].thick);
-        if (amount < 0.2) return;
-        const dot = map(site[1], site[2]);
-        const place = map(1.15, site[2]);
-        ctx.strokeStyle = "rgba(217,211,199,0.35)";
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(dot[0] + 12, dot[1]);
-        ctx.lineTo(place[0] - 8, place[1]);
-        ctx.stroke();
-        ctx.fillText(site[0], place[0], place[1] + 4);
-      });
-      ctx.fillStyle = "#a39c90";
-      ctx.textAlign = "center";
-      ctx.fillText("LEFT", map(-0.55, -1.05)[0], map(-0.55, -1.05)[1]);
-      ctx.fillText("RIGHT", map(0.55, -1.05)[0], map(0.55, -1.05)[1]);
-      ctx.fillText("nose", map(0, 1.18)[0], map(0, 1.18)[1]);
-    }
-
-    function drawNeuron(ctx, x, y, branches, firing, color, label) {
-      ctx.lineWidth = 1.5;
-      ctx.lineCap = "round";
-      for (let i = 0; i < branches; i += 1) {
-        const ang = -Math.PI / 2 + (i - (branches - 1) / 2) * 0.32;
-        const tipX = x + Math.cos(ang) * 34;
-        const tipY = y + Math.sin(ang) * 46;
-        ctx.strokeStyle = color;
-        ctx.beginPath();
-        ctx.moveTo(x, y - 8);
-        ctx.quadraticCurveTo(x + Math.cos(ang) * 16, y + Math.sin(ang) * 18, tipX, tipY);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(tipX, tipY);
-        ctx.lineTo(tipX + Math.cos(ang - 0.6) * 14, tipY + Math.sin(ang - 0.6) * 14);
-        ctx.moveTo(tipX, tipY);
-        ctx.lineTo(tipX + Math.cos(ang + 0.6) * 14, tipY + Math.sin(ang + 0.6) * 14);
-        ctx.stroke();
-      }
+      const mine = stats(group, block);
+      const ctrl = stats("CTR", block);
+      const cx = w * 0.42;
+      const cy = h * 0.46;
+      const rx = 150;
+      const ry = 185;
+      ctx.save();
       ctx.beginPath();
-      ctx.ellipse(x, y, 20, 15, 0, 0, Math.PI * 2);
-      ctx.fillStyle = color;
+      ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.fillStyle = "#141a24";
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = fillFor(mine.front, ctrl.front);
+      ctx.beginPath();
+      ctx.ellipse(cx, cy - 70, 120, 70, 0, 0, Math.PI * 2);
       ctx.fill();
+      ctx.fillStyle = fillFor(mine.post, ctrl.post);
       ctx.beginPath();
-      ctx.arc(x - 2, y, 5, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(12,14,19,0.55)";
+      ctx.ellipse(cx, cy + 78, 130, 78, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = color;
+      ctx.restore();
+      ctx.strokeStyle = "rgba(226,220,210,0.9)";
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(x + 18, y);
-      ctx.lineTo(x + 86, y);
+      ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
       ctx.stroke();
       ctx.beginPath();
-      ctx.arc(x + 92, y, firing ? 7 : 4.5, 0, Math.PI * 2);
-      ctx.fillStyle = firing ? "#f2efe8" : color;
-      ctx.fill();
+      ctx.moveTo(cx, cy - ry - 8);
+      ctx.lineTo(cx - 16, cy - ry + 18);
+      ctx.lineTo(cx + 16, cy - ry + 18);
+      ctx.closePath();
+      ctx.stroke();
       ctx.fillStyle = "#d9d3c7";
-      ctx.font = "12px Segoe UI, sans-serif";
+      ctx.font = "14px Segoe UI, sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText("Frontal  " + fmt(mine.front), cx + rx + 16, cy - 36);
+      ctx.fillText("Control  " + fmt(ctrl.front), cx + rx + 16, cy - 16);
+      ctx.fillText("Back of head  " + fmt(mine.post), cx + rx + 16, cy + 48);
+      ctx.fillText("Control  " + fmt(ctrl.post), cx + rx + 16, cy + 68);
       ctx.textAlign = "center";
-      ctx.fillText(label, x + 20, y + 78);
+      ctx.fillStyle = "#a39c90";
+      ctx.fillText("nose", cx, cy - ry - 22);
+      ctx.fillText("60–110 Hz median", cx, cy + ry + 28);
     }
 
-    function paintNeurons(now) {
-      const canvas = document.getElementById("neurons");
+    function paintDots() {
+      const canvas = document.getElementById("dots");
       const ctx = canvas.getContext("2d");
       const w = canvas.width;
       const h = canvas.height;
       ctx.clearRect(0, 0, w, h);
       ctx.fillStyle = "#10141c";
       ctx.fillRect(0, 0, w, h);
-      const sit = session();
-      const exp = Math.max(afterEightWeeks(), experienced());
-      const branches = 3 + Math.round(exp * 4);
-      const t = now / 1000;
-      const wanderFire = minutes === 0 ? (Math.sin(t * 7) > 0.2) : (Math.sin(t * (6 - sit * 4)) > 0.82);
-      const attendFire = minutes === 0 ? (Math.sin(t * 2.2) > 0.55) : (Math.sin(t * (2 + sit * 3)) > 0.15);
-      const bodyFire = practice === "breath" && minutes > 0 && Math.sin(t * 1.4) > 0;
-      drawNeuron(ctx, 90, 90, 3, wanderFire, "rgba(142,196,224,0.9)", "Wandering");
-      drawNeuron(ctx, 300, 90, branches, attendFire, "rgba(224,179,106,0.95)", "Attention");
-      drawNeuron(ctx, 510, 90, 2 + Math.round(experienced() * 3), bodyFire, "rgba(226,220,210,0.85)", practice === "mantra" ? "Sound" : "Breath / body");
-      ctx.strokeStyle = "rgba(224,179,106," + (0.2 + exp * 0.7) + ")";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(378, 90);
-      ctx.lineTo(432, 90);
-      ctx.stroke();
+      const mine = gammaRows(group, block).map((row) => row[2]);
+      const ctrl = gammaRows("CTR", block).map((row) => row[2]);
+      const lo = 18;
+      const hi = 44;
+      const yOf = (value) => 28 + (hi - value) / (hi - lo) * (h - 56);
+      ctx.strokeStyle = "rgba(163,156,144,0.35)";
       ctx.fillStyle = "#a39c90";
+      ctx.font = "12px Segoe UI, sans-serif";
+      ctx.textAlign = "right";
+      [20, 30, 40].forEach((tick) => {
+        const y = yOf(tick);
+        ctx.beginPath();
+        ctx.moveTo(36, y);
+        ctx.lineTo(w - 16, y);
+        ctx.stroke();
+        ctx.fillText(String(tick), 32, y + 4);
+      });
+      function column(values, x, color) {
+        values.forEach((value, index) => {
+          ctx.beginPath();
+          ctx.arc(x + (index % 4) * 14, yOf(value), 4.5, 0, Math.PI * 2);
+          ctx.fillStyle = color;
+          ctx.fill();
+        });
+      }
+      column(ctrl, 120, "rgba(142,196,224,0.95)");
+      if (group !== "CTR") column(mine, 360, "rgba(224,179,106,0.95)");
+      ctx.fillStyle = "#d9d3c7";
       ctx.textAlign = "left";
+      ctx.fillText("Control, back of head", 90, h - 12);
+      ctx.fillText(group === "CTR" ? "Same people" : GROUPS.find((item) => item.id === group).name, 330, h - 12);
+    }
+
+    function paintRhythm(now) {
+      const canvas = document.getElementById("rhythm");
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = "#10141c";
+      ctx.fillRect(0, 0, w, h);
+      const mine = stats(group, block).post;
+      const ctrl = stats("CTR", block).post;
+      const t = now / 1000;
+      function wave(value, color, width) {
+        ctx.beginPath();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        for (let x = 16; x < w - 16; x += 2) {
+          const y = h * 0.48 + Math.sin(x * 0.08 + t * 3) * (value / 40) * 58;
+          if (x === 16) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+      wave(ctrl, "rgba(142,196,224,0.7)", 1.5);
+      wave(mine, "rgba(224,179,106,0.95)", 2.4);
+      ctx.fillStyle = "#a39c90";
       ctx.font = "13px Segoe UI, sans-serif";
-      const line = minutes === 0
-        ? "No sitting yet. The wandering cell fires in bursts."
-        : "During the sitting the wandering cell settles. Attention fires in a steadier rhythm.";
-      ctx.fillText(line, 24, 250);
-      requestAnimationFrame(paintNeurons);
+      ctx.textAlign = "left";
+      ctx.fillText("Wave height follows the back-of-head median. Gold " + fmt(mine) + "   Blue " + fmt(ctrl), 16, h - 14);
+      requestAnimationFrame(paintRhythm);
     }
 
-    function paintAll() {
-      paintBrain();
-      renderCard();
+    function paintCard() {
+      const item = GROUPS.find((row) => row.id === group);
+      const sitting = BLOCKS.find((row) => row.id === block);
+      const mine = stats(group, block);
+      const ctrl = stats("CTR", block);
+      const postDelta = mine.post - ctrl.post;
+      const frontDelta = mine.front - ctrl.front;
+      const alphaMine = alphaMedian(group, block);
+      const alphaCtrl = alphaMedian("CTR", block);
+      let alphaLine = "The breath-focus block has no 7–11 Hz table in the released file.";
+      if (alphaMine !== null) {
+        alphaLine = "7–11 Hz alpha, same block: this group " + fmt(alphaMine) + ", control " + fmt(alphaCtrl) + ". Vipassana is the group that sits higher in alpha. Himalayan Yoga sits a little lower than control during meditation.";
+      }
+      const compare = group === "CTR"
+        ? "This is the comparison row. The other traditions are drawn against these medians."
+        : "Back of the head is " + fmt(Math.abs(postDelta)) + (postDelta >= 0 ? " above" : " below") + " the control median. Frontal is " + fmt(Math.abs(frontDelta)) + (frontDelta >= 0 ? " above" : " below") + " the control median. Each cloud is 16 people, and the clouds overlap.";
+      document.getElementById("card").innerHTML =
+        "<h2>What this setting uses</h2>" +
+        "<p class='lead'><b>" + item.name + "</b> · " + sitting.name + "</p>" +
+        "<p class='lead'>" + item.line + "</p>" +
+        "<p class='lead'>" + compare + "</p>" +
+        "<p class='lead'>" + alphaLine + "</p>" +
+        "<p class='lead'>The open recordings include 98 people. This table is the matched subset the paper analyzed: 16 in each of these four groups. Hours are the practitioners’ own lifetime estimates. On the released points, log hours and gamma have a plain correlation of 0.16. The paper’s outlier-robust correlation was 0.33, confidence interval 0.06 to 0.53.</p>" +
+        "<p class='lead'><a href='https://doi.org/10.1371/journal.pone.0170647'>Braboszcz and colleagues, 2017</a></p>" +
+        "<p class='lead'><a href='https://doi.org/10.5281/zenodo.57911'>Zenodo 57911, the number tables</a></p>" +
+        "<p class='lead'><a href='https://openneuro.org/datasets/ds003969'>OpenNeuro ds003969, the recordings</a></p>";
     }
 
-    document.getElementById("minutes").addEventListener("input", () => { readControls(); paintAll(); });
-    document.getElementById("years").addEventListener("input", () => { readControls(); paintAll(); });
-    renderPractices();
-    readControls();
-    paintAll();
-    requestAnimationFrame(paintNeurons);
+    function paint() {
+      paintHead();
+      paintDots();
+      paintCard();
+    }
+
+    renderChoices();
+    paint();
+    requestAnimationFrame(paintRhythm);
   </script>
 </body>
 </html>

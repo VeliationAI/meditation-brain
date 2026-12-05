@@ -1,18 +1,19 @@
 # Meditation and the brain
 
-A desk you can set yourself: the practice, the length of this sitting, and the years of practice.
+The page is driven by an open EEG table, not by a drawn activation map.
 
-The picture follows four public studies. It is not a scan of one person and not a count of neurons.
+Braboszcz, Cahn, Levi, Fernandez, and Delorme compared three meditation traditions with a control group. The analyzed subset is 16 people in each group. The released 60–110 Hz medians are in `data/median_gamma_power.csv`. The 7–11 Hz medians are in `data/median_alpha_power.csv`. Lifetime hours and the combined gamma values are in `data/gamma_experience.csv`.
 
-- Brewer and colleagues, PNAS 2011. Experienced meditators, 12 per group, showed less posterior cingulate activity during meditation and reported less mind-wandering. https://www.pnas.org/doi/10.1073/pnas.1112029108
-- Lazar and colleagues, NeuroReport 2005. Twenty Insight meditators had a thicker right prefrontal cortex and right anterior insula than 15 controls. The whole cortex was not thicker. https://pmc.ncbi.nlm.nih.gov/articles/PMC1361002/
-- Hölzel and colleagues, Psychiatry Research 2011. Sixteen people showed gray-matter increases after 8 weeks of MBSR, versus 17 controls, in hippocampus, posterior cingulate, temporo-parietal junction, and cerebellum. https://pubmed.ncbi.nlm.nih.gov/21071182/
-- Kalyani and colleagues, 2011. Audible OM, 12 people, produced no significant activation versus rest. Limbic regions were quieter. https://pmc.ncbi.nlm.nih.gov/articles/PMC3099099/
+- Paper: https://doi.org/10.1371/journal.pone.0170647
+- Number tables, CC BY 4.0: https://doi.org/10.5281/zenodo.57911
+- Recordings, CC0, OpenNeuro ds003969: https://openneuro.org/datasets/ds003969
+
+The recordings release has 98 people. The spectral table is the matched subset of 16 per group. Choosing a tradition or a block (meditation, instructed thinking, breath focus) changes the medians on the head.
+
+EEG is the summed electrical rhythm at the scalp. The authors reported that muscle and eye components did not explain the group difference. The individual values overlap.
 
 ```powershell
 python -m http.server 8765
 ```
 
 From the research folder, open http://127.0.0.1:8765/meditation-brain/
-
-MRI measures blood oxygen or cortical shape. The neuron panel is a teaching drawing of that idea: the wandering cell settles during a sitting, and branches are drawn only as the years increase.
