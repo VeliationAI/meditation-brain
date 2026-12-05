@@ -42,7 +42,7 @@
 <body>
   <header>
     <h1>Meditation and the brain</h1>
-    <p>Choose a tradition and a block from an open EEG study. The head, the rhythm, and the dots are the released 60–110 Hz numbers for those 16 people.</p>
+    <p>Choose a tradition and a block from an open EEG study. The brain, the rhythm, and the dots use the released 60–110 Hz numbers for those 16 people.</p>
   </header>
   <main>
     <div class="banner">
@@ -61,8 +61,8 @@
         </div>
       </section>
       <section class="panel">
-        <h2>Head from above</h2>
-        <canvas id="brain" width="680" height="560"></canvas>
+        <h2>Brain, side view</h2>
+        <canvas id="brain" width="680" height="520"></canvas>
         <h2 style="margin-top:12px">The same people, one dot each</h2>
         <canvas id="dots" width="680" height="220"></canvas>
         <h2 style="margin-top:12px">Shared rhythm, scaled to that median</h2>
@@ -136,6 +136,16 @@
       return "rgba(224,179,106," + (0.12 + t * 0.88) + ")";
     }
 
+    function brainPath(ctx, pts) {
+      ctx.beginPath();
+      ctx.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length - 1; i += 1) {
+        const next = pts[i + 1];
+        ctx.quadraticCurveTo(pts[i][0], pts[i][1], (pts[i][0] + next[0]) / 2, (pts[i][1] + next[1]) / 2);
+      }
+      ctx.closePath();
+    }
+
     function paintHead() {
       const canvas = document.getElementById("brain");
       const ctx = canvas.getContext("2d");
@@ -146,47 +156,111 @@
       ctx.fillRect(0, 0, w, h);
       const mine = stats(group, block);
       const ctrl = stats("CTR", block);
-      const cx = w * 0.42;
-      const cy = h * 0.46;
-      const rx = 150;
-      const ry = 185;
+      const P = (x, y) => [46 + x * 500, 28 + y * 400];
+      const cerebrum = [
+        [0.16, 0.58], [0.06, 0.46], [0.08, 0.30], [0.18, 0.16], [0.34, 0.07],
+        [0.52, 0.05], [0.70, 0.10], [0.84, 0.20], [0.92, 0.34], [0.90, 0.46],
+        [0.80, 0.50], [0.74, 0.58], [0.66, 0.70], [0.50, 0.78], [0.32, 0.76],
+        [0.18, 0.66], [0.16, 0.58]
+      ].map((p) => P(p[0], p[1]));
+      const cerebellum = [
+        [0.70, 0.52], [0.82, 0.50], [0.94, 0.60], [0.96, 0.74], [0.84, 0.84],
+        [0.70, 0.80], [0.62, 0.68], [0.70, 0.52]
+      ].map((p) => P(p[0], p[1]));
+      const stem = [
+        [0.48, 0.66], [0.58, 0.64], [0.56, 0.82], [0.50, 0.90], [0.44, 0.84], [0.46, 0.70], [0.48, 0.66]
+      ].map((p) => P(p[0], p[1]));
+
+      function solid(pts, fill, stroke) {
+        brainPath(ctx, pts);
+        ctx.fillStyle = fill;
+        ctx.fill();
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+      }
+      solid(stem, "#3c342c", "rgba(242,239,232,0.55)");
+      solid(cerebellum, "#4a4036", "rgba(242,239,232,0.7)");
       ctx.save();
-      ctx.beginPath();
-      ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+      brainPath(ctx, cerebellum);
       ctx.clip();
-      ctx.fillStyle = "#141a24";
+      ctx.strokeStyle = "rgba(16,20,28,0.55)";
+      ctx.lineWidth = 1.2;
+      for (let i = 0; i < 6; i += 1) {
+        const y = 0.58 + i * 0.04;
+        const a = P(0.66, y);
+        const b = P(0.80, y - 0.02);
+        const c = P(0.94, y + 0.012);
+        ctx.beginPath();
+        ctx.moveTo(a[0], a[1]);
+        ctx.quadraticCurveTo(b[0], b[1], c[0], c[1]);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      ctx.save();
+      brainPath(ctx, cerebrum);
+      ctx.clip();
+      ctx.fillStyle = "#5c5348";
       ctx.fillRect(0, 0, w, h);
       ctx.fillStyle = fillFor(mine.front, ctrl.front);
       ctx.beginPath();
-      ctx.ellipse(cx, cy - 70, 120, 70, 0, 0, Math.PI * 2);
+      ctx.moveTo(0, 0);
+      ctx.lineTo(P(0.48, 0.02)[0], P(0.48, 0.02)[1]);
+      ctx.lineTo(P(0.40, 0.50)[0], P(0.40, 0.50)[1]);
+      ctx.lineTo(0, P(0.40, 0.50)[1]);
+      ctx.closePath();
       ctx.fill();
       ctx.fillStyle = fillFor(mine.post, ctrl.post);
       ctx.beginPath();
-      ctx.ellipse(cx, cy + 78, 130, 78, 0, 0, Math.PI * 2);
+      ctx.moveTo(P(0.70, 0.08)[0], P(0.70, 0.08)[1]);
+      ctx.lineTo(w, 0);
+      ctx.lineTo(w, h);
+      ctx.lineTo(P(0.64, 0.55)[0], P(0.64, 0.55)[1]);
+      ctx.closePath();
       ctx.fill();
       ctx.restore();
-      ctx.strokeStyle = "rgba(226,220,210,0.9)";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+
+      const folds = [
+        [[0.42, 0.07], [0.48, 0.24], [0.40, 0.46]],
+        [[0.22, 0.18], [0.30, 0.30], [0.24, 0.46]],
+        [[0.32, 0.12], [0.28, 0.28], [0.34, 0.42]],
+        [[0.56, 0.08], [0.60, 0.24], [0.52, 0.40]],
+        [[0.70, 0.14], [0.76, 0.28], [0.68, 0.44]],
+        [[0.84, 0.24], [0.80, 0.36], [0.86, 0.46]],
+        [[0.18, 0.50], [0.40, 0.46], [0.66, 0.52]],
+        [[0.24, 0.62], [0.40, 0.66], [0.58, 0.64]]
+      ];
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = "rgba(16,20,28,0.55)";
+      ctx.lineCap = "round";
+      folds.forEach((fold) => {
+        const a = P(fold[0][0], fold[0][1]);
+        const b = P(fold[1][0], fold[1][1]);
+        const c = P(fold[2][0], fold[2][1]);
+        ctx.beginPath();
+        ctx.moveTo(a[0], a[1]);
+        ctx.quadraticCurveTo(b[0], b[1], c[0], c[1]);
+        ctx.stroke();
+      });
+      ctx.strokeStyle = "rgba(242,239,232,0.92)";
+      ctx.lineWidth = 2.2;
+      brainPath(ctx, cerebrum);
       ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(cx, cy - ry - 8);
-      ctx.lineTo(cx - 16, cy - ry + 18);
-      ctx.lineTo(cx + 16, cy - ry + 18);
-      ctx.closePath();
-      ctx.stroke();
-      ctx.fillStyle = "#d9d3c7";
+
       ctx.font = "14px Segoe UI, sans-serif";
       ctx.textAlign = "left";
-      ctx.fillText("Frontal  " + fmt(mine.front), cx + rx + 16, cy - 36);
-      ctx.fillText("Control  " + fmt(ctrl.front), cx + rx + 16, cy - 16);
-      ctx.fillText("Back of head  " + fmt(mine.post), cx + rx + 16, cy + 48);
-      ctx.fillText("Control  " + fmt(ctrl.post), cx + rx + 16, cy + 68);
-      ctx.textAlign = "center";
+      ctx.fillStyle = "#f2efe8";
+      ctx.fillText("Frontal lobe  " + fmt(mine.front), 16, 22);
       ctx.fillStyle = "#a39c90";
-      ctx.fillText("nose", cx, cy - ry - 22);
-      ctx.fillText("60–110 Hz median", cx, cy + ry + 28);
+      ctx.fillText("Control " + fmt(ctrl.front), 16, 40);
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#f2efe8";
+      ctx.fillText("Parietal and occipital  " + fmt(mine.post), w - 16, 22);
+      ctx.fillStyle = "#a39c90";
+      ctx.fillText("Control " + fmt(ctrl.post), w - 16, 40);
+      ctx.textAlign = "left";
+      ctx.fillText("Cerebellum and brainstem stay plain. This table did not measure them.", 16, h - 14);
     }
 
     function paintDots() {
@@ -226,7 +300,7 @@
       if (group !== "CTR") column(mine, 360, "rgba(224,179,106,0.95)");
       ctx.fillStyle = "#d9d3c7";
       ctx.textAlign = "left";
-      ctx.fillText("Control, back of head", 90, h - 12);
+      ctx.fillText("Control, parietal and occipital", 90, h - 12);
       ctx.fillText(group === "CTR" ? "Same people" : GROUPS.find((item) => item.id === group).name, 330, h - 12);
     }
 
@@ -276,7 +350,7 @@
       }
       const compare = group === "CTR"
         ? "This is the comparison row. The other traditions are drawn against these medians."
-        : "Back of the head is " + fmt(Math.abs(postDelta)) + (postDelta >= 0 ? " above" : " below") + " the control median. Frontal is " + fmt(Math.abs(frontDelta)) + (frontDelta >= 0 ? " above" : " below") + " the control median. Each cloud is 16 people, and the clouds overlap.";
+        : "Parietal and occipital cortex is " + fmt(Math.abs(postDelta)) + (postDelta >= 0 ? " above" : " below") + " the control median. The frontal lobe is " + fmt(Math.abs(frontDelta)) + (frontDelta >= 0 ? " above" : " below") + " the control median. Each cloud is 16 people, and the clouds overlap.";
       document.getElementById("card").innerHTML =
         "<h2>What this setting uses</h2>" +
         "<p class='lead'><b>" + item.name + "</b> · " + sitting.name + "</p>" +
