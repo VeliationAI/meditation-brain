@@ -8,7 +8,7 @@ Braboszcz, Cahn, Levi, Fernandez, and Delorme compared three meditation traditio
 - Number tables, CC BY 4.0: https://doi.org/10.5281/zenodo.57911
 - Recordings, CC0, OpenNeuro ds003969: https://openneuro.org/datasets/ds003969
 
-The recordings release has 98 people. The spectral table is the matched subset of 16 per group. Choosing a tradition or a block (meditation, instructed thinking, breath focus) changes the medians on the side view of the brain.
+The recordings release has 98 people. The spectral table is the matched subset of 16 per group. Choosing a tradition or a block (meditation, instructed thinking, breath focus) changes the color of the 3D brain. Drag the brain to turn it.
 
 EEG is the summed electrical rhythm at the scalp. The authors reported that muscle and eye components did not explain the group difference. The individual values overlap.
 

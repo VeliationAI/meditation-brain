@@ -32,6 +32,8 @@
     .choice b { display: block; font-weight: 650; }
     .choice span { color: var(--muted); font-size: 13px; }
     canvas { width: 100%; height: auto; display: block; border-radius: 10px; background: #10141c; }
+    #brain { cursor: grab; touch-action: none; }
+    #brain:active { cursor: grabbing; }
     .lead { margin: 0 0 8px; }
     .key { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin: 8px 0 0; }
     .swatch { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 4px; }
@@ -61,8 +63,9 @@
         </div>
       </section>
       <section class="panel">
-        <h2>Brain, side view</h2>
+        <h2>Brain in 3D</h2>
         <canvas id="brain" width="680" height="520"></canvas>
+        <p class="lead" id="brain-read" style="margin-top:8px"></p>
         <h2 style="margin-top:12px">The same people, one dot each</h2>
         <canvas id="dots" width="680" height="220"></canvas>
         <h2 style="margin-top:12px">Shared rhythm, scaled to that median</h2>
@@ -136,131 +139,210 @@
       return "rgba(224,179,106," + (0.12 + t * 0.88) + ")";
     }
 
-    function brainPath(ctx, pts) {
-      ctx.beginPath();
-      ctx.moveTo(pts[0][0], pts[0][1]);
-      for (let i = 1; i < pts.length - 1; i += 1) {
-        const next = pts[i + 1];
-        ctx.quadraticCurveTo(pts[i][0], pts[i][1], (pts[i][0] + next[0]) / 2, (pts[i][1] + next[1]) / 2);
+    let view3d = null;
+
+    function identity() {
+      const m = new Float32Array(16);
+      m[0] = m[5] = m[10] = m[15] = 1;
+      return m;
+    }
+
+    function multiply(a, b) {
+      const o = new Float32Array(16);
+      for (let c = 0; c < 4; c += 1) {
+        for (let r = 0; r < 4; r += 1) {
+          o[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3];
+        }
       }
-      ctx.closePath();
+      return o;
+    }
+
+    function rotationX(angle) {
+      const m = identity();
+      const c = Math.cos(angle);
+      const s = Math.sin(angle);
+      m[5] = c;
+      m[6] = s;
+      m[9] = -s;
+      m[10] = c;
+      return m;
+    }
+
+    function rotationY(angle) {
+      const m = identity();
+      const c = Math.cos(angle);
+      const s = Math.sin(angle);
+      m[0] = c;
+      m[2] = -s;
+      m[8] = s;
+      m[10] = c;
+      return m;
+    }
+
+    function startBrain(canvas) {
+      const gl = canvas.getContext("webgl", { antialias: true, alpha: false });
+      if (!gl) return null;
+      const positions = [];
+      const normals = [];
+      const regions = [];
+      const indices = [];
+
+      function addSphere(cx, cy, cz, rx, ry, rz, stacks, slices, displace, regionOf) {
+        const base = positions.length / 3;
+        for (let i = 0; i <= stacks; i += 1) {
+          const theta = (i / stacks) * Math.PI;
+          for (let j = 0; j <= slices; j += 1) {
+            const phi = (j / slices) * Math.PI * 2;
+            const ux = Math.sin(theta) * Math.cos(phi);
+            const uy = Math.cos(theta);
+            const uz = Math.sin(theta) * Math.sin(phi);
+            const shaped = displace(ux, uy, uz, theta, phi);
+            positions.push(cx + shaped[0] * rx, cy + shaped[1] * ry, cz + shaped[2] * rz);
+            const len = Math.hypot(shaped[0], shaped[1], shaped[2]) || 1;
+            normals.push(shaped[0] / len, shaped[1] / len, shaped[2] / len);
+            regions.push(regionOf(ux, uy, uz));
+          }
+        }
+        const row = slices + 1;
+        for (let i = 0; i < stacks; i += 1) {
+          for (let j = 0; j < slices; j += 1) {
+            const a = base + i * row + j;
+            const b = a + row;
+            indices.push(a, b, a + 1, b, b + 1, a + 1);
+          }
+        }
+      }
+
+      addSphere(0, 0.05, 0.05, 1, 0.86, 1.05, 36, 48, (x, y, z, theta, phi) => {
+        const fissure = Math.exp(-x * x * 30);
+        let X = x * (1.05 + 0.18 * Math.abs(x));
+        let Y = y - 0.2 * fissure;
+        let Z = z;
+        const temporal = Math.max(0, -y) * Math.max(0, z + 0.25);
+        Y -= 0.7 * temporal;
+        Z += 0.2 * temporal;
+        X *= 1 + 0.25 * temporal;
+        const fold = (0.045 * Math.sin(theta * 8) * Math.sin(phi * 6) + 0.028 * Math.sin(phi * 11 + theta * 3)) * (1 - 0.75 * fissure);
+        const scale = 1 + fold;
+        return [X * scale, Y * scale, Z * scale];
+      }, (x, y, z) => (z > 0.22 && y > -0.45 ? 1 : z < -0.18 ? 2 : 0));
+
+      addSphere(0, -0.62, -0.78, 0.62, 0.36, 0.5, 18, 28, (x, y, z) => {
+        const ridge = 0.1 * Math.sin((y + 1) * 16);
+        return [x, y * (1 + ridge), z];
+      }, () => 0);
+
+      addSphere(0, -0.95, -0.12, 0.16, 0.42, 0.16, 10, 16, (x, y, z) => {
+        const taper = 0.55 + 0.45 * (y * 0.5 + 0.5);
+        return [x * taper, y, z * taper];
+      }, () => 0);
+
+      const vertexSource = "attribute vec3 aPos;attribute vec3 aNormal;attribute vec3 aColor;uniform mat4 uMvp;uniform mat4 uModel;varying vec3 vColor;varying vec3 vNormal;void main(){vColor=aColor;vNormal=mat3(uModel)*aNormal;gl_Position=uMvp*vec4(aPos,1.0);}";
+      const fragmentSource = "precision mediump float;varying vec3 vColor;varying vec3 vNormal;void main(){vec3 n=normalize(vNormal);vec3 light=normalize(vec3(0.35,0.85,0.45));float lambert=max(dot(n,light),0.0);float fill=max(dot(n,normalize(vec3(-0.5,0.1,0.4))),0.0);float shade=0.22+0.78*lambert+0.16*fill;vec3 color=vColor*shade;gl_FragColor=vec4(color,1.0);}";
+      function shader(type, source) {
+        const item = gl.createShader(type);
+        gl.shaderSource(item, source);
+        gl.compileShader(item);
+        return item;
+      }
+      const program = gl.createProgram();
+      gl.attachShader(program, shader(gl.VERTEX_SHADER, vertexSource));
+      gl.attachShader(program, shader(gl.FRAGMENT_SHADER, fragmentSource));
+      gl.linkProgram(program);
+      gl.useProgram(program);
+      const colorArray = new Float32Array(regions.length * 3);
+      function buffer(target, data, usage) {
+        const buf = gl.createBuffer();
+        gl.bindBuffer(target, buf);
+        gl.bufferData(target, data, usage || gl.STATIC_DRAW);
+        return buf;
+      }
+      buffer(gl.ARRAY_BUFFER, new Float32Array(positions));
+      const posLoc = gl.getAttribLocation(program, "aPos");
+      gl.enableVertexAttribArray(posLoc);
+      gl.vertexAttribPointer(posLoc, 3, gl.FLOAT, false, 0, 0);
+      buffer(gl.ARRAY_BUFFER, new Float32Array(normals));
+      const normalLoc = gl.getAttribLocation(program, "aNormal");
+      gl.enableVertexAttribArray(normalLoc);
+      gl.vertexAttribPointer(normalLoc, 3, gl.FLOAT, false, 0, 0);
+      const colorBuffer = buffer(gl.ARRAY_BUFFER, colorArray, gl.DYNAMIC_DRAW);
+      const colorLoc = gl.getAttribLocation(program, "aColor");
+      gl.enableVertexAttribArray(colorLoc);
+      gl.vertexAttribPointer(colorLoc, 3, gl.FLOAT, false, 0, 0);
+      buffer(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(indices));
+      gl.enable(gl.DEPTH_TEST);
+      gl.enable(gl.CULL_FACE);
+      gl.frontFace(gl.CW);
+      const mvpLoc = gl.getUniformLocation(program, "uMvp");
+      const modelLoc = gl.getUniformLocation(program, "uModel");
+      const state = { yaw: 0.7, pitch: 0.25, spin: true, indexCount: indices.length };
+      function recolor() {
+        const mine = stats(group, block);
+        const ctrl = stats("CTR", block);
+        const frontT = Math.max(0, Math.min(1, (mine.front - ctrl.front) / 6));
+        const backT = Math.max(0, Math.min(1, (mine.post - ctrl.post) / 6));
+        const tissue = [0.62, 0.52, 0.44];
+        const gold = [0.93, 0.74, 0.38];
+        for (let i = 0; i < regions.length; i += 1) {
+          const t = regions[i] === 1 ? frontT : regions[i] === 2 ? backT : 0;
+          colorArray[i * 3] = tissue[0] * (1 - t) + gold[0] * t;
+          colorArray[i * 3 + 1] = tissue[1] * (1 - t) + gold[1] * t;
+          colorArray[i * 3 + 2] = tissue[2] * (1 - t) + gold[2] * t;
+        }
+        gl.bindBuffer(gl.ARRAY_BUFFER, colorBuffer);
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, colorArray);
+        document.getElementById("brain-read").textContent = "Drag to turn the brain. Frontal lobe " + fmt(mine.front) + " (control " + fmt(ctrl.front) + "). Parietal and occipital " + fmt(mine.post) + " (control " + fmt(ctrl.post) + "). Cerebellum and brainstem stay plain.";
+      }
+      let lastX = 0;
+      let lastY = 0;
+      let dragging = false;
+      canvas.addEventListener("pointerdown", (event) => {
+        dragging = true;
+        state.spin = false;
+        lastX = event.clientX;
+        lastY = event.clientY;
+        canvas.setPointerCapture(event.pointerId);
+      });
+      canvas.addEventListener("pointermove", (event) => {
+        if (!dragging) return;
+        state.yaw += (event.clientX - lastX) * 0.01;
+        state.pitch = Math.max(-1.1, Math.min(1.1, state.pitch + (event.clientY - lastY) * 0.01));
+        lastX = event.clientX;
+        lastY = event.clientY;
+      });
+      canvas.addEventListener("pointerup", () => { dragging = false; });
+      function frame() {
+        if (state.spin) state.yaw += 0.005;
+        const aspect = canvas.width / canvas.height;
+        const f = 1 / Math.tan(0.45);
+        const near = 0.1;
+        const far = 20;
+        const projection = new Float32Array(16);
+        projection[0] = f / aspect;
+        projection[5] = f;
+        projection[10] = (far + near) / (near - far);
+        projection[11] = -1;
+        projection[14] = (2 * far * near) / (near - far);
+        const view = identity();
+        view[14] = -3.15;
+        const model = multiply(rotationY(state.yaw), rotationX(state.pitch));
+        const mvp = multiply(projection, multiply(view, model));
+        gl.viewport(0, 0, canvas.width, canvas.height);
+        gl.clearColor(0.063, 0.078, 0.11, 1);
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        gl.uniformMatrix4fv(modelLoc, false, model);
+        gl.uniformMatrix4fv(mvpLoc, false, mvp);
+        gl.drawElements(gl.TRIANGLES, state.indexCount, gl.UNSIGNED_SHORT, 0);
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+      return { recolor: recolor, state: state };
     }
 
     function paintHead() {
       const canvas = document.getElementById("brain");
-      const ctx = canvas.getContext("2d");
-      const w = canvas.width;
-      const h = canvas.height;
-      ctx.clearRect(0, 0, w, h);
-      ctx.fillStyle = "#10141c";
-      ctx.fillRect(0, 0, w, h);
-      const mine = stats(group, block);
-      const ctrl = stats("CTR", block);
-      const P = (x, y) => [46 + x * 500, 28 + y * 400];
-      const cerebrum = [
-        [0.16, 0.58], [0.06, 0.46], [0.08, 0.30], [0.18, 0.16], [0.34, 0.07],
-        [0.52, 0.05], [0.70, 0.10], [0.84, 0.20], [0.92, 0.34], [0.90, 0.46],
-        [0.80, 0.50], [0.74, 0.58], [0.66, 0.70], [0.50, 0.78], [0.32, 0.76],
-        [0.18, 0.66], [0.16, 0.58]
-      ].map((p) => P(p[0], p[1]));
-      const cerebellum = [
-        [0.70, 0.52], [0.82, 0.50], [0.94, 0.60], [0.96, 0.74], [0.84, 0.84],
-        [0.70, 0.80], [0.62, 0.68], [0.70, 0.52]
-      ].map((p) => P(p[0], p[1]));
-      const stem = [
-        [0.48, 0.66], [0.58, 0.64], [0.56, 0.82], [0.50, 0.90], [0.44, 0.84], [0.46, 0.70], [0.48, 0.66]
-      ].map((p) => P(p[0], p[1]));
-
-      function solid(pts, fill, stroke) {
-        brainPath(ctx, pts);
-        ctx.fillStyle = fill;
-        ctx.fill();
-        ctx.strokeStyle = stroke;
-        ctx.lineWidth = 1.8;
-        ctx.stroke();
-      }
-      solid(stem, "#3c342c", "rgba(242,239,232,0.55)");
-      solid(cerebellum, "#4a4036", "rgba(242,239,232,0.7)");
-      ctx.save();
-      brainPath(ctx, cerebellum);
-      ctx.clip();
-      ctx.strokeStyle = "rgba(16,20,28,0.55)";
-      ctx.lineWidth = 1.2;
-      for (let i = 0; i < 6; i += 1) {
-        const y = 0.58 + i * 0.04;
-        const a = P(0.66, y);
-        const b = P(0.80, y - 0.02);
-        const c = P(0.94, y + 0.012);
-        ctx.beginPath();
-        ctx.moveTo(a[0], a[1]);
-        ctx.quadraticCurveTo(b[0], b[1], c[0], c[1]);
-        ctx.stroke();
-      }
-      ctx.restore();
-
-      ctx.save();
-      brainPath(ctx, cerebrum);
-      ctx.clip();
-      ctx.fillStyle = "#5c5348";
-      ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = fillFor(mine.front, ctrl.front);
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.lineTo(P(0.48, 0.02)[0], P(0.48, 0.02)[1]);
-      ctx.lineTo(P(0.40, 0.50)[0], P(0.40, 0.50)[1]);
-      ctx.lineTo(0, P(0.40, 0.50)[1]);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = fillFor(mine.post, ctrl.post);
-      ctx.beginPath();
-      ctx.moveTo(P(0.70, 0.08)[0], P(0.70, 0.08)[1]);
-      ctx.lineTo(w, 0);
-      ctx.lineTo(w, h);
-      ctx.lineTo(P(0.64, 0.55)[0], P(0.64, 0.55)[1]);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-
-      const folds = [
-        [[0.42, 0.07], [0.48, 0.24], [0.40, 0.46]],
-        [[0.22, 0.18], [0.30, 0.30], [0.24, 0.46]],
-        [[0.32, 0.12], [0.28, 0.28], [0.34, 0.42]],
-        [[0.56, 0.08], [0.60, 0.24], [0.52, 0.40]],
-        [[0.70, 0.14], [0.76, 0.28], [0.68, 0.44]],
-        [[0.84, 0.24], [0.80, 0.36], [0.86, 0.46]],
-        [[0.18, 0.50], [0.40, 0.46], [0.66, 0.52]],
-        [[0.24, 0.62], [0.40, 0.66], [0.58, 0.64]]
-      ];
-      ctx.lineWidth = 1.5;
-      ctx.strokeStyle = "rgba(16,20,28,0.55)";
-      ctx.lineCap = "round";
-      folds.forEach((fold) => {
-        const a = P(fold[0][0], fold[0][1]);
-        const b = P(fold[1][0], fold[1][1]);
-        const c = P(fold[2][0], fold[2][1]);
-        ctx.beginPath();
-        ctx.moveTo(a[0], a[1]);
-        ctx.quadraticCurveTo(b[0], b[1], c[0], c[1]);
-        ctx.stroke();
-      });
-      ctx.strokeStyle = "rgba(242,239,232,0.92)";
-      ctx.lineWidth = 2.2;
-      brainPath(ctx, cerebrum);
-      ctx.stroke();
-
-      ctx.font = "14px Segoe UI, sans-serif";
-      ctx.textAlign = "left";
-      ctx.fillStyle = "#f2efe8";
-      ctx.fillText("Frontal lobe  " + fmt(mine.front), 16, 22);
-      ctx.fillStyle = "#a39c90";
-      ctx.fillText("Control " + fmt(ctrl.front), 16, 40);
-      ctx.textAlign = "right";
-      ctx.fillStyle = "#f2efe8";
-      ctx.fillText("Parietal and occipital  " + fmt(mine.post), w - 16, 22);
-      ctx.fillStyle = "#a39c90";
-      ctx.fillText("Control " + fmt(ctrl.post), w - 16, 40);
-      ctx.textAlign = "left";
-      ctx.fillText("Cerebellum and brainstem stay plain. This table did not measure them.", 16, h - 14);
+      if (!view3d) view3d = startBrain(canvas);
+      if (view3d) view3d.recolor();
     }
 
     function paintDots() {
